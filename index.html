@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TOWER SITE 001 - Live Telemetry</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      margin: 0;
+      padding: 24px;
+    }
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .badge {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: bold;
+      background: #16a34a;
+      color: #fff;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .label {
+      font-size: 13px;
+      color: #94a3b8;
+      margin-bottom: 8px;
+    }
+    .value {
+      font-size: 24px;
+      font-weight: bold;
+    }
+    .alert {
+      color: #f87171;
+    }
+    .ok {
+      color: #4ade80;
+    }
+    .footer {
+      margin-top: 18px;
+      font-size: 13px;
+      color: #94a3b8;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h2 id="site-name">TOWER SITE 001</h2>
+      <span id="conn-status" class="badge">CONNECTING...</span>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="label">AC STATUS</div>
+        <div id="ac-val" class="value">--</div>
+      </div>
+      <div class="card">
+        <div class="label">DOOR STATUS</div>
+        <div id="door-val" class="value">--</div>
+      </div>
+      <div class="card">
+        <div class="label">INTRUSION</div>
+        <div id="intr-val" class="value">--</div>
+      </div>
+    </div>
+
+    <div class="footer">
+      Last updated (local): <span id="last-seen">--</span> | Uptime ms: <span id="uptime-ms">--</span>
+    </div>
+  </div>
+
+  <script>
+    const DB_URL = "https://towerdata-adf68-default-rtdb.firebaseio.com/tower001.json";
+
+    function applyStatusStyle(el, val, goodValues) {
+      el.textContent = val || "--";
+      el.classList.remove("ok", "alert");
+      if (!val) return;
+      el.classList.add(goodValues.includes(val.toUpperCase()) ? "ok" : "alert");
+    }
+
+    async function refreshDashboard() {
+      const badge = document.getElementById("conn-status");
+      try {
+        const res = await fetch(DB_URL + "?t=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        if (!data) return;
+
+        document.getElementById("site-name").textContent = data.site || "TOWER SITE 001";
+        applyStatusStyle(document.getElementById("ac-val"), data.ac, ["ON"]);
+        applyStatusStyle(document.getElementById("door-val"), data.door, ["CLOSED"]);
+        applyStatusStyle(document.getElementById("intr-val"), data.intrusion, ["NORMAL"]);
+
+        document.getElementById("uptime-ms").textContent = data.updated_ms ?? "--";
+        document.getElementById("last-seen").textContent = new Date().toLocaleTimeString();
+
+        badge.textContent = "LIVE";
+        badge.style.background = "#16a34a";
+      } catch (e) {
+        badge.textContent = "OFFLINE";
+        badge.style.background = "#dc2626";
+      }
+    }
+
+    refreshDashboard();
+    setInterval(refreshDashboard, 3000);
+  </script>
+</body>
+</html>
